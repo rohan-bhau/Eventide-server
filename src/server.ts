@@ -1,5 +1,6 @@
 import { createApp } from "./app";
 import { env } from "./config/env";
+import { prisma } from "./config/prisma";
 
 const app = createApp();
 
@@ -11,7 +12,8 @@ const server = app.listen(env.PORT, () => {
 
 function shutdown(signal: string): void {
   process.stdout.write(`Received ${signal}. Closing HTTP server...\n`);
-  server.close(() => {
+  server.close(async () => {
+    await prisma.$disconnect();
     process.exit(0);
   });
 }

@@ -7,6 +7,14 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]),
   PORT: z.coerce.number().int().min(1).max(65535),
   CLIENT_URL: z.url(),
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .refine(
+      (value) =>
+        value.startsWith("postgresql://") || value.startsWith("postgres://"),
+      "DATABASE_URL must be a valid PostgreSQL connection string"
+    ),
 });
 
 const parsed = envSchema.safeParse(process.env);

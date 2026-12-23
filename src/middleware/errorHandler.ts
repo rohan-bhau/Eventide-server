@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { MulterError } from "multer";
 import { ZodError } from "zod";
 import { env } from "../config/env";
 import { AppError, type FieldError } from "../utils/appError";
@@ -51,6 +52,17 @@ export function errorHandler(
       success: false,
       message: "Validation failed",
       errors,
+    });
+  }
+
+  if (err instanceof MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "File exceeds the 5MB size limit"
+        : err.message;
+    return res.status(400).json({
+      success: false,
+      message,
     });
   }
 

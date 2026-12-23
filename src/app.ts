@@ -5,6 +5,8 @@ import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { authRouter } from "./modules/auth/auth.route";
+import { eventRouter } from "./modules/events/event.route";
+import { uploadRouter } from "./modules/uploads/upload.route";
 import { healthRouter } from "./routes/health.route";
 
 export function createApp(): Express {
@@ -26,6 +28,8 @@ export function createApp(): Express {
 
   app.use("/api/v1/health", healthRouter);
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/uploads", uploadRouter);
+  app.use("/api/v1/events", eventRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

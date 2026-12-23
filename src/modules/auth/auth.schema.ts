@@ -18,4 +18,17 @@ export const registerSchema = z.strictObject({
   role: z.enum(["ATTENDEE", "ORGANIZER"]).default("ATTENDEE"),
 });
 
+export const loginSchema = z.strictObject({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Enter a valid email address")),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(72, "Password cannot exceed 72 characters"),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;

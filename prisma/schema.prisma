@@ -13,6 +13,21 @@ enum Role {
   ADMIN
 }
 
+enum EventCategory {
+  CONFERENCE
+  WORKSHOP
+  CONCERT
+  SPORTS
+  MEETUP
+  EXHIBITION
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -25,5 +40,36 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
+  organizedEvents Event[] @relation("OrganizerEvents")
+
   @@map("users")
+}
+
+model Event {
+  id             String        @id @default(cuid())
+  title          String
+  slug           String        @unique
+  description    String
+  category       EventCategory
+  venue          String
+  city           String
+  startDate      DateTime      @map("start_date")
+  endDate        DateTime      @map("end_date")
+  ticketPrice    Int           @map("ticket_price")
+  totalSeats     Int           @map("total_seats")
+  availableSeats Int           @map("available_seats")
+  coverImage     String?       @map("cover_image")
+  status         EventStatus   @default(PUBLISHED)
+  organizerId    String        @map("organizer_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  organizer User @relation("OrganizerEvents", fields: [organizerId], references: [id], onDelete: Cascade)
+
+  @@index([category])
+  @@index([city])
+  @@index([startDate])
+  @@index([status, startDate])
+  @@index([organizerId])
+  @@map("events")
 }

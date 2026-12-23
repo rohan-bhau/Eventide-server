@@ -4,6 +4,7 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { authRouter } from "./modules/auth/auth.route";
 import { healthRouter } from "./routes/health.route";
 
 export function createApp(): Express {
@@ -24,6 +25,7 @@ export function createApp(): Express {
   app.use(cookieParser());
 
   app.use("/api/v1/health", healthRouter);
+  app.use("/api/v1/auth", authRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

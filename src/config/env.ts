@@ -19,6 +19,8 @@ const envSchema = z.object({
     .string()
     .min(32, "JWT_SECRET must be at least 32 characters long"),
   JWT_EXPIRES_IN: z.string().min(1),
+  GOOGLE_CLIENT_ID: z.string().min(1),
+  IMGBB_API_KEY: z.string().min(1),
 });
 
 const parsed = envSchema.safeParse(process.env);

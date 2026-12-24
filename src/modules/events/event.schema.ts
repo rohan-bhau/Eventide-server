@@ -9,6 +9,17 @@ export const EVENT_CATEGORIES = [
   "EXHIBITION",
 ] as const;
 
+export const EVENT_SORT_OPTIONS = [
+  "date_asc",
+  "price_asc",
+  "price_desc",
+  "newest",
+] as const;
+
+function emptyToUndefined(value: unknown): unknown {
+  return value === "" ? undefined : value;
+}
+
 export const createEventSchema = z
   .strictObject({
     title: z
@@ -52,4 +63,37 @@ export const createEventSchema = z
     path: ["endDate"],
   });
 
+export const listEventsQuerySchema = z.object({
+  q: z.preprocess(emptyToUndefined, z.string().trim().max(100).optional()),
+  category: z.preprocess(emptyToUndefined, z.enum(EVENT_CATEGORIES).optional()),
+  city: z.preprocess(emptyToUndefined, z.string().trim().max(80).optional()),
+  minPrice: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).optional()
+  ),
+  maxPrice: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(0).optional()
+  ),
+  availableOnly: z.preprocess(
+    emptyToUndefined,
+    z.enum(["true", "false"]).optional()
+  ),
+  sort: z.preprocess(
+    emptyToUndefined,
+    z.enum(EVENT_SORT_OPTIONS).default("date_asc")
+  ),
+  page: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).default(1)),
+  limit: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1).max(24).default(9)
+  ),
+});
+
+export const eventIdParamSchema = z.object({
+  id: z.string().trim().min(1, "Event identifier is required"),
+});
+
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
+export type EventIdParam = z.infer<typeof eventIdParamSchema>;

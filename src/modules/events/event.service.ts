@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
-import type { CreateEventInput } from "./event.schema";
+import type { PaginationMeta } from "../../utils/apiResponse";
+import { AppError } from "../../utils/appError";
+import type { CreateEventInput, ListEventsQuery } from "./event.schema";
 
 export const EVENT_WITH_ORGANIZER_SELECT = {
   id: true,
@@ -69,4 +71,90 @@ export async function createEvent(
     },
     select: EVENT_WITH_ORGANIZER_SELECT,
   });
+}
+
+export async function listPublishedEvents(query: ListEventsQuery): Promise<{
+  events: EventWithOrganizer[];
+  meta: PaginationMeta;
+}> {
+  const where: Prisma.EventWhereInput = {
+    status: "PUBLISHED",
+  };
+
+  if (query.q) {
+    where.OR = [
+      { title: { contains: query.q, mode: "insensitive" } },
+      { venue: { contains: query.q, mode: "insensitive" } },
+      { city: { contains: query.q, mode: "insensitive" } },
+    ];
+  }
+
+  if (query.category) {
+    where.category = query.category;
+  }
+
+  if (query.city) {
+    where.city = { contains: query.city, mode: "insensitive" };
+  }
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    where.ticketPrice = {
+      ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
+      ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
+    };
+  }
+
+  if (query.availableOnly === "true") {
+    where.availableSeats = { gt: 0 };
+  }
+
+  const orderByMap: Record<
+    ListEventsQuery["sort"],
+    Prisma.EventOrderByWithRelationInput
+  > = {
+    date_asc: { startDate: "asc" },
+    price_asc: { ticketPrice: "asc" },
+    price_desc: { ticketPrice: "desc" },
+    newest: { createdAt: "desc" },
+  };
+
+  const skip = (query.page - 1) * query.limit;
+
+  const [events, total] = await Promise.all([
+    prisma.event.findMany({
+      where,
+      orderBy: orderByMap[query.sort],
+      skip,
+      take: query.limit,
+      select: EVENT_WITH_ORGANIZER_SELECT,
+    }),
+    prisma.event.count({ where }),
+  ]);
+
+  return {
+    events,
+    meta: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
+    },
+  };
+}
+
+export async function getEventByIdOrSlug(
+  idOrSlug: string
+): Promise<EventWithOrganizer> {
+  const event = await prisma.event.findFirst({
+    where: {
+      OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+    },
+    select: EVENT_WITH_ORGANIZER_SELECT,
+  });
+
+  if (!event) {
+    throw new AppError(404, "Event not found");
+  }
+
+  return event;
 }

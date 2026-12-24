@@ -4,6 +4,7 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { adminRouter } from "./modules/admin/admin.route";
 import { authRouter } from "./modules/auth/auth.route";
 import { bookingRouter } from "./modules/bookings/booking.route";
 import { eventRouter } from "./modules/events/event.route";
@@ -42,6 +43,7 @@ export function createApp(): Express {
   app.use("/api/v1/events", eventRouter);
   app.use("/api/v1/bookings", bookingRouter);
   app.use("/api/v1/payments", paymentRouter);
+  app.use("/api/v1/admin", adminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,3 +1,4 @@
+import type {} from "./types/express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type Express } from "express";
@@ -38,6 +39,13 @@ export function createApp(): Express {
   app.use(express.urlencoded({ extended: true, limit: "100kb" }));
   app.use(cookieParser());
 
+  app.get("/", (_req, res) => {
+    res.status(200).json({
+      success: true,
+      message: "Eventide API is running",
+    });
+  });
+
   app.use("/api/v1/health", healthRouter);
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/uploads", uploadRouter);
@@ -52,3 +60,7 @@ export function createApp(): Express {
 
   return app;
 }
+
+const app = createApp();
+
+export default app;

@@ -1,3 +1,4 @@
+import type {} from "../types/express";
 import type { Role } from "@prisma/client";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { prisma } from "../config/prisma";

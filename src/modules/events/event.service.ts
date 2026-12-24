@@ -235,6 +235,20 @@ export async function deleteEvent(
     throw new AppError(403, "You can only delete your own events");
   }
 
+  const activeBookingsCount = await prisma.booking.count({
+    where: {
+      eventId,
+      status: { in: ["PAID", "CONFIRMED", "CHECKED_IN"] },
+    },
+  });
+
+  if (activeBookingsCount > 0) {
+    throw new AppError(
+      400,
+      "Cannot delete an event with active paid bookings. Cancel those bookings first."
+    );
+  }
+
   await prisma.event.delete({
     where: { id: eventId },
   });

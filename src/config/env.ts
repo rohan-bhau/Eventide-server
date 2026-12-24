@@ -21,6 +21,20 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().min(1),
   GOOGLE_CLIENT_ID: z.string().min(1),
   IMGBB_API_KEY: z.string().min(1),
+  STRIPE_SECRET_KEY: z
+    .string()
+    .min(1)
+    .refine(
+      (value) => value.startsWith("sk_"),
+      "STRIPE_SECRET_KEY must start with sk_"
+    ),
+  STRIPE_WEBHOOK_SECRET: z
+    .string()
+    .min(1)
+    .refine(
+      (value) => value.startsWith("whsec_"),
+      "STRIPE_WEBHOOK_SECRET must start with whsec_"
+    ),
 });
 
 const parsed = envSchema.safeParse(process.env);

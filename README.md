@@ -44,7 +44,7 @@ Small and mid-sized event organizers often manage ticket sales through manual fo
 On login, registration, or Google sign-in, the server signs a minimal JWT (`sub` and `role`) and stores it in an **`httpOnly` cookie** (`eventide_token`) rather than `localStorage`:
 
 - **XSS protection:** JavaScript running in the browser cannot read an `httpOnly` cookie via `document.cookie` or `localStorage.getItem()`.
-- **Cross-origin transport:** In local development, the cookie uses `sameSite: "lax"`. In production across separate frontend and backend origins on Vercel, it uses `sameSite: "none"` with `secure: true` paired with an explicit `CLIENT_URL` CORS allowlist (`credentials: true`).
+- **First-party same-origin transport:** The Next.js frontend proxies `/api/v1/*` to the backend via `rewrites()`, so the browser stores `eventide_token` as a first-party cookie with `sameSite: "lax"` and `secure: true` in production — avoiding third-party cookie blocking across Chrome, Brave, Safari, and Stripe return redirects.
 - **Immediate revocation on block/role change:** On every private request, the `authenticate` middleware verifies the JWT signature and re-fetches `role` and `isBlocked` from PostgreSQL so admin blocks and role changes take effect immediately rather than waiting for token expiration.
 
 ## Key Engineering Decision: Atomic Seat Locking & Idempotent Payment Confirmation

@@ -10,6 +10,7 @@ import { bookingRouter } from "./modules/bookings/booking.route";
 import { eventRouter } from "./modules/events/event.route";
 import { stripeWebhookController } from "./modules/payments/payment.controller";
 import { paymentRouter } from "./modules/payments/payment.route";
+import { statsRouter } from "./modules/stats/stats.route";
 import { uploadRouter } from "./modules/uploads/upload.route";
 import { healthRouter } from "./routes/health.route";
 
@@ -44,6 +45,7 @@ export function createApp(): Express {
   app.use("/api/v1/bookings", bookingRouter);
   app.use("/api/v1/payments", paymentRouter);
   app.use("/api/v1/admin", adminRouter);
+  app.use("/api/v1/stats", statsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

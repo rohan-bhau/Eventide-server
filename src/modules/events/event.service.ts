@@ -1,9 +1,13 @@
 import crypto from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Role } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import type { PaginationMeta } from "../../utils/apiResponse";
 import { AppError } from "../../utils/appError";
-import type { CreateEventInput, ListEventsQuery } from "./event.schema";
+import type {
+  CreateEventInput,
+  ListEventsQuery,
+  UpdateEventInput,
+} from "./event.schema";
 
 export const EVENT_WITH_ORGANIZER_SELECT = {
   id: true,
@@ -157,4 +161,81 @@ export async function getEventByIdOrSlug(
   }
 
   return event;
+}
+
+export async function listOrganizerEvents(
+  organizerId: string
+): Promise<EventWithOrganizer[]> {
+  return prisma.event.findMany({
+    where: { organizerId },
+    orderBy: { createdAt: "desc" },
+    select: EVENT_WITH_ORGANIZER_SELECT,
+  });
+}
+
+export async function updateEvent(
+  eventId: string,
+  actor: { id: string; role: Role },
+  input: UpdateEventInput
+): Promise<EventWithOrganizer> {
+  const existing = await prisma.event.findUnique({
+    where: { id: eventId },
+  });
+
+  if (!existing) {
+    throw new AppError(404, "Event not found");
+  }
+
+  if (existing.organizerId !== actor.id && actor.role !== "ADMIN") {
+    throw new AppError(403, "You can only edit your own events");
+  }
+
+  const nextStartDate = input.startDate ?? existing.startDate;
+  const nextEndDate = input.endDate ?? existing.endDate;
+  if (nextEndDate <= nextStartDate) {
+    throw new AppError(400, "End date must be after start date");
+  }
+
+  let nextAvailableSeats = existing.availableSeats;
+  if (input.totalSeats !== undefined) {
+    const bookedSeats = existing.totalSeats - existing.availableSeats;
+    if (input.totalSeats < bookedSeats) {
+      throw new AppError(
+        400,
+        `Total seats cannot be lower than already booked seats (${bookedSeats})`
+      );
+    }
+    nextAvailableSeats = input.totalSeats - bookedSeats;
+  }
+
+  return prisma.event.update({
+    where: { id: eventId },
+    data: {
+      ...input,
+      availableSeats: nextAvailableSeats,
+    },
+    select: EVENT_WITH_ORGANIZER_SELECT,
+  });
+}
+
+export async function deleteEvent(
+  eventId: string,
+  actor: { id: string; role: Role }
+): Promise<void> {
+  const existing = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: { id: true, organizerId: true },
+  });
+
+  if (!existing) {
+    throw new AppError(404, "Event not found");
+  }
+
+  if (existing.organizerId !== actor.id && actor.role !== "ADMIN") {
+    throw new AppError(403, "You can only delete your own events");
+  }
+
+  await prisma.event.delete({
+    where: { id: eventId },
+  });
 }
